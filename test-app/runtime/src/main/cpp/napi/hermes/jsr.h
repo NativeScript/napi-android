@@ -34,6 +34,8 @@ public:
     // we drain them; we drain once this returns to 0, i.e. when the native call
     // stack has fully unwound back out of JS.
     int jsEnterState = 0;
+    // True while js_execute_pending_jobs drains the queue; see jsr.cpp.
+    bool drainingJobs = false;
     void lock() {
         threadSafeRuntime->lock();
         js_mutex.lock();

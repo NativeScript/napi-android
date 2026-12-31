@@ -75,6 +75,7 @@ require('./tests/testURLImpl.js');
 require('./tests/testURLSearchParamsImpl.js');
 require('./tests/testURLPattern.js');
 require('./tests/testQueueMicrotask.js');
+require('./tests/testPromiseJobsReentrancy.js');
 require('./tests/testConcurrentAccess.js');
 require('./tests/testClassForNameDiscovery.js');
 require('./tests/testNativeTimers.js');
