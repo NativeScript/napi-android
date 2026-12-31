@@ -161,7 +161,24 @@ napi_status js_execute_pending_jobs(napi_env env) {
     if (itFound == JSR::env_to_jsr_cache.end()) {
         return napi_invalid_arg;
     }
-    itFound->second->rt->drainMicrotasks();
+    // The drain counts as a JS scope and is not re-entered, so a native call made from
+    // a job that calls back into JS cannot run the next job in the middle of it.
+    JSR* jsr = itFound->second;
+    if (jsr->drainingJobs) {
+        return napi_ok;
+    }
+    struct DrainGuard {
+        JSR* jsr;
+        explicit DrainGuard(JSR* j) : jsr(j) {
+            jsr->drainingJobs = true;
+            jsr->jsEnterState++;
+        }
+        ~DrainGuard() {
+            jsr->jsEnterState--;
+            jsr->drainingJobs = false;
+        }
+    } guard(jsr);
+    jsr->rt->drainMicrotasks();
     return napi_ok;
 }
 

@@ -107,7 +107,35 @@ napi_status js_execute_script(napi_env env,
     return qjs_execute_script(env, script, file, result);
 }
 
+// Runs the pending promise jobs (microtasks) until the queue is empty.
+//
+// Browsers run a microtask checkpoint only when the JS stack is empty and never
+// re-enter it while a job runs. Here the stack is empty only when no host scope is
+// open (jsEnterState == 0). While the queue drains, the drain counts as a JS scope
+// itself: a job that calls into native code which calls back into JS (for example
+// Svelte removing a native view inside a flush that is a job, whose Java listener
+// calls a JS callback) opens a nested NapiScope that must not drain again. Without
+// this, the next continuation (an `await` resuming) runs in the middle of that job.
+// Jobs queued while draining are run by the loop of the outermost drain.
 napi_status js_execute_pending_jobs(napi_env env) {
+    JSR* jsr = JSR::env_to_jsr_cache.Get(env);
+    if (jsr == nullptr) {
+        return qjs_execute_pending_jobs(env);
+    }
+    if (jsr->drainingJobs) {
+        return napi_ok;
+    }
+    struct DrainGuard {
+        JSR* jsr;
+        explicit DrainGuard(JSR* j) : jsr(j) {
+            jsr->drainingJobs = true;
+            jsr->jsEnterState++;
+        }
+        ~DrainGuard() {
+            jsr->jsEnterState--;
+            jsr->drainingJobs = false;
+        }
+    } guard(jsr);
     return qjs_execute_pending_jobs(env);
 }
 

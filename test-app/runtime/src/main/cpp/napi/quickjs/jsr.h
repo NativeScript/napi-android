@@ -19,6 +19,10 @@ public:
     // the pending-job (microtask) queue once this returns to 0, i.e. when the
     // native call stack has fully unwound back out of JS.
     int jsEnterState = 0;
+    // True while js_execute_pending_jobs is running jobs. A job is JS code, so a
+    // host call made from it (view removal, a Java listener, ...) must not drain
+    // the queue again: that would run the next continuation inside this job.
+    bool drainingJobs = false;
     void lock() {
         js_mutex.lock();
     }
