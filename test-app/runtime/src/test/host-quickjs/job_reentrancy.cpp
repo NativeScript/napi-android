@@ -70,7 +70,7 @@ int main() {
         run("log.length=0;");
         run("Promise.resolve().then(()=>{ log.push('flush:start'); work(); drainNow(); log.push('flush:end'); });");
         js_execute_pending_jobs(env);
-        check("explicit drain from inside a job is not re-entrant", getLog(), want.substr(0,0) + "flush:start > flush:end > continuation");
+        check("explicit drain from inside a job is not re-entrant", getLog(), "flush:start > flush:end > continuation");
     }
     { // 4: jobs queued while draining still run (outermost loop keeps going), in order.
         run("log.length=0;");
